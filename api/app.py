@@ -2,6 +2,8 @@ import os, sqlite3
 from datetime import datetime, timezone
 from flask import Flask, request, jsonify, g
 
+from notifications import send_slack_alert
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(HERE, "monitor.db")
 app = Flask(__name__)
@@ -45,13 +47,22 @@ def post_metrics():
     c.execute("INSERT INTO metrics(vm_id,cpu,memory,disk,uptime,ts) VALUES(?,?,?,?,?,?)",
               (vm, vals["cpu"], vals["memory"], vals["disk"], uptime, ts))
     fired = []
+    notifications = []
+
     for t in c.execute("SELECT metric,value FROM thresholds").fetchall():
         v = vals.get(t["metric"])
         if v is not None and v > t["value"]:
             c.execute("INSERT INTO alerts(vm_id,metric,value,threshold,ts) VALUES(?,?,?,?,?)",
                       (vm, t["metric"], v, t["value"], ts))
             fired.append(t["metric"])
+            notifications.append((vm, t["metric"], v, t["value"]))
+
     c.commit()
+
+    # Send Slack notifications after saving alerts
+    for alert in notifications:
+        send_slack_alert(*alert)
+
     return jsonify(status="ok", alerts=fired), 201
 
 @app.get("/vms")
