@@ -22,7 +22,7 @@ The project uses three Linux VMs:
 
 - **Monitored VM 1 and VM 2.** Each runs `collector/collector.py`, which reads system stats with `psutil` and sends them to `POST /metrics` every 15 seconds. If the API can't be reached, it logs the error and tries again on the next cycle.
 - **Server VM.** Hosts the Flask API on port 5000, the SQLite database (`api/monitor.db`) and the dashboard.
-- **Alert flow.** Each incoming reading is compared with the thresholds. Any metric above its threshold gets an alert record, which the dashboard shows as a warning. Email or Slack notifications are planned (`TODO(Fabian)`).
+- **Alert flow.** Each incoming reading is compared with the thresholds. Any metric above its threshold gets an alert record, which the dashboard shows as a warning. Automatic Slack notifications are sent to the #server-alerts channel when the webhook is configured.
 
 The firewall opens only the ports needed for SSH, the API and the dashboard.
 
@@ -49,7 +49,7 @@ The firewall opens only the ports needed for SSH, the API and the dashboard.
 | Database | SQLite |
 | Dashboard | HTML, CSS, JavaScript, Chart.js |
 | Scheduling | systemd |
-| Notifications | Email or Slack. `TODO(Fabian)`: which one |
+| Notifications | Slack incoming webhook using `SLACK_WEBHOOK_URL` |
 | Load testing | `stress-ng` |
 | Hosting | 3 Linux VMs. `TODO(Daniel)`: cloud provider and Linux distro |
 
@@ -255,12 +255,12 @@ sudo apt install -y stress-ng
 stress-ng --cpu 0 --cpu-load 95 --timeout 120s
 # memory over 85%
 stress-ng --vm 2 --vm-bytes 90% --timeout 120s
-# disk over 90%: TODO(Fabian), e.g. fallocate a large temp file, then delete it
+# Disk usage test: temporarily lower the threshold to 39%, create a 1 GB file on the root filesystem, verify Slack alerts, delete the file, and restore the 90% threshold.
 ```
 
 Check the result with `curl http://<server-ip>:5000/alerts`. Note that an alert is written for **every** reading above the threshold, so a 2-minute stress test creates about 8 alerts per metric.
 
-Each scenario is recorded in the test log with its expected and actual result. `TODO(Fabian)`: link the test log and bug list.
+Each scenario is recorded in the test log with its expected and actual result. See [Test Results and Bug List](docs/TEST_RESULTS.md) for completed CPU, memory, disk, and Slack notification tests.
 
 ## Demo
 
@@ -275,3 +275,17 @@ See [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md). The demo order is: normal moni
 | Nov 18–24 | GET endpoints done, dashboard wired to API with history charts, threshold alerts recorded, report draft |
 | Nov 25–27 | Alert notifications, stress-ng alert demo working, bug fixes |
 | Nov 28–Dec 1 | Final testing, README and diagram, demo rehearsal, backup demo video, submit |
+
+## Slack Notification Setup
+
+1. Create a Slack app with Incoming Webhooks enabled.
+2. Connect the webhook to the desired Slack channel.
+3. Store the webhook URL as an environment variable named `SLACK_WEBHOOK_URL`.
+4. Restart the Flask API.
+5. When resource usage exceeds a threshold, the system automatically sends a Slack notification.
+
+Never commit the webhook URL to GitHub. Slack notifications are optional, and the monitoring system continues to work without a configured webhook.
+
+All simulated and actual resource alert tests passed in GitHub Codespaces. See [Test Results](docs/TEST_RESULTS.md) for details.
+
+Known limitation: repeated notifications are sent while resource usage remains above a threshold. A notification cooldown is a possible future improvement.
