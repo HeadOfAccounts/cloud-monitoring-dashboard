@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resource monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="title">
+      <h1>Resource monitor</h1>
+      <p id="status" class="status" data-state="wait"><span class="dot" aria-hidden="true"></span><span id="status-text">Connecting</span></p>
+    </div>
+    <div class="controls">
+      <div class="range" role="group" aria-label="Time range">
+        <button type="button" data-range="1h" aria-pressed="false">1 h</button>
+        <button type="button" data-range="24h" aria-pressed="false">24 h</button>
+        <button type="button" data-range="7d" aria-pressed="false">7 d</button>
+      </div>
+      <button type="button" id="open-thresholds" class="ghost">Thresholds</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" role="alert" hidden></div>
+
+  <main class="layout">
+    <section class="fleet" aria-labelledby="vms-h">
+      <h2 id="vms-h">Virtual machines</h2>
+      <ul id="vm-list" class="vm-list"></ul>
+    </section>
+
+    <section id="history" class="history" aria-labelledby="hist-h">
+      <div class="hist-head">
+        <h2 id="hist-h">History</h2>
+        <p id="hist-sub" class="hist-sub"></p>
+      </div>
+      <figure class="chart" data-metric="cpu">
+        <figcaption><span class="c-name">CPU</span><span class="c-stats"></span></figcaption>
+        <div class="plot"><canvas role="img" aria-label="CPU history"></canvas><p class="none" hidden></p></div>
+      </figure>
+      <figure class="chart" data-metric="memory">
+        <figcaption><span class="c-name">Memory</span><span class="c-stats"></span></figcaption>
+        <div class="plot"><canvas role="img" aria-label="Memory history"></canvas><p class="none" hidden></p></div>
+      </figure>
+      <figure class="chart" data-metric="disk">
+        <figcaption><span class="c-name">Disk</span><span class="c-stats"></span></figcaption>
+        <div class="plot"><canvas role="img" aria-label="Disk history"></canvas><p class="none" hidden></p></div>
+      </figure>
+    </section>
+
+    <aside class="alerts" aria-labelledby="alerts-h">
+      <h2 id="alerts-h">Alerts</h2>
+      <p id="alerts-sub" class="a-sub"></p>
+      <div class="a-ctl">
+        <div class="seg" role="group" aria-label="Which VMs">
+          <button type="button" id="scope-all" aria-pressed="true">All VMs</button>
+          <button type="button" id="scope-vm" aria-pressed="false">Selected VM</button>
+        </div>
+        <label class="group-toggle"><input type="checkbox" id="group-toggle" checked> Group repeats</label>
+      </div>
+      <ul id="alert-list" class="alert-list"></ul>
+      <p id="alerts-note" class="a-note" hidden></p>
+    </aside>
+  </main>
+
+  <dialog id="thresholds-dialog" aria-labelledby="thr-h">
+    <form id="thresholds-form" novalidate>
+      <h2 id="thr-h">Alert thresholds</h2>
+      <p class="dlg-note">Limits apply to every VM and to new readings. An alert is recorded for each reading above its limit.</p>
+      <div class="field"><label for="thr-cpu">CPU limit (%)</label><input id="thr-cpu" name="cpu" type="number" min="1" max="100" step="any" inputmode="decimal" required></div>
+      <div class="field"><label for="thr-memory">Memory limit (%)</label><input id="thr-memory" name="memory" type="number" min="1" max="100" step="any" inputmode="decimal" required></div>
+      <div class="field"><label for="thr-disk">Disk limit (%)</label><input id="thr-disk" name="disk" type="number" min="1" max="100" step="any" inputmode="decimal" required></div>
+      <p id="thr-error" class="form-error" role="alert"></p>
+      <div class="dlg-actions">
+        <button type="button" id="thr-cancel" class="ghost">Cancel</button>
+        <button type="submit" id="thr-save" class="primary">Save thresholds</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script src="vendor/chart.umd.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
